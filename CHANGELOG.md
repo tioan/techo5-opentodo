@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to techo5-opentodo. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- A page under the Add-ons tab with OpenTodo's Today (its overdue part first), and the Inbox or
+  chosen projects, switched with chips in the name bar. Each task has a Done button: the row is
+  struck at once with an Undo button, and the task is marked done on the server only after 5 seconds
+  without Undo. A Today task is not repeated in its project's list unless the settings say so.
+- A card over the clock: off, one line by the clock, a compact card with the next two Today tasks,
+  or a larger one with up to six tasks of Today and chosen projects.
+- Settings with a Test button that says the server's version, whom the token signs in as, whether it
+  may mark tasks done, and which of the projects named were found.
+- English and German, by the device's screen language.

@@ -1,0 +1,23 @@
+techo5-opentodo
+Copyright (c) 2026 tioan. MIT License, see LICENSE.
+
+TECHO5
+  The add-on talks to the device through TECHO5's add-on API client,
+  echod/pkg/addonapi (https://github.com/HuskerMinion/techo5), a Go module it
+  is built with, MIT License, Copyright (c) 2026 TECHO5 contributors. Its tests
+  run the device's own API server (echod/pkg/addonapi/serve) from the same
+  module, and CI checks addon.json with its mkcatalog.
+
+OpenTodo
+  Which tasks are in Today, the Inbox and a project's list, and their order,
+  follow the rules of OpenTodo's apps (https://github.com/OpenTodoApp/OpenTodo)
+  as its Home Assistant integration states them in
+  custom_components/opentodo/logic.py
+  (https://github.com/OpenTodoApp/opentodo-homeassistant, commit 9a82b443).
+  Both are AGPL-3.0 licensed; no code of theirs is copied here: logic.go is
+  this add-on's own implementation of those rules. The API it uses is
+  described in OpenTodo's docs/api.md.
+
+Go
+  The binaries carry Go's standard library and its time zone database
+  (time/tzdata), BSD-3-Clause, Copyright The Go Authors.
