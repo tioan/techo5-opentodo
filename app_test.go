@@ -6,10 +6,13 @@ import (
 	"encoding/json"
 	"log"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -71,7 +74,7 @@ func (s *syncBuffer) String() string {
 	return s.b.String()
 }
 
-func start(t *testing.T, settings map[string]any) *harness {
+func start(t *testing.T, settings map[string]any, tweak ...func(*app)) *harness {
 	t.Helper()
 	// A short folder: a socket's path is limited to about 100 bytes.
 	dir, err := os.MkdirTemp("", "t5ot")
@@ -110,6 +113,9 @@ func start(t *testing.T, settings map[string]any) *harness {
 	a.dial = func(ctx context.Context) (*addonapi.Client, error) { return addonapi.Dial(ctx, path) }
 	a.undo = 300 * time.Millisecond
 	a.retryFirst = 50 * time.Millisecond
+	for _, f := range tweak {
+		f(a)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { a.run(ctx); close(done) }()
@@ -293,4 +299,39 @@ func TestAddonReconnects(t *testing.T) {
 	}
 	h.wait("the page again", h.has(addonapi.OnPage, "Heute"))
 	h.wait("the card again", h.has(addonapi.OnCard, "line:"))
+}
+
+func TestAddonPollsOnlyWhenShown(t *testing.T) {
+	f, _ := fakeServer(t)
+	var rounds atomic.Int32
+	ot := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/tasks" {
+			rounds.Add(1)
+		}
+		f.ServeHTTP(w, r)
+	}))
+	t.Cleanup(ot.Close)
+	h := start(t, map[string]any{"server": ot.URL, "token": "good"}, func(a *app) { a.poll = 100 * time.Millisecond })
+	h.wait("the page", h.has(addonapi.OnPage, "Müll rausbringen"))
+
+	// No card and the page not shown: nothing shows a newer list, so there is no round after the first.
+	time.Sleep(500 * time.Millisecond)
+	if n := rounds.Load(); n != 1 {
+		t.Fatalf("%d rounds with nothing shown, want 1", n)
+	}
+	// Shown: it asks again, and keeps asking while it is shown.
+	h.srv.Shown("techo5-opentodo", addonapi.OnPage, true)
+	h.wait("rounds while shown", func() bool { return rounds.Load() >= 4 })
+	// Hidden again: at most the round already planned.
+	h.srv.Shown("techo5-opentodo", addonapi.OnPage, false)
+	time.Sleep(200 * time.Millisecond)
+	n := rounds.Load()
+	time.Sleep(500 * time.Millisecond)
+	if m := rounds.Load(); m != n {
+		t.Errorf("%d more rounds after the page was hidden", m-n)
+	}
+	// A card asks for rounds of its own.
+	h.srv.Emit("techo5-opentodo", addonapi.EventSettings, addonapi.Values{Values: map[string]any{
+		"server": ot.URL, "token": "good", "card": cardCompact}})
+	h.wait("rounds for the card", func() bool { return rounds.Load() >= n+3 })
 }

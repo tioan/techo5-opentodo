@@ -68,8 +68,9 @@ nennt die gefundenen und nicht gefundenen Projekte.
 
 ## Was es auf dem Gerät tut
 
-- Es fragt den OpenTodo-Server alle 2 Minuten, sofort, wenn die Seite geöffnet wird, und nach einer
-  Änderung der Einstellungen; nach einem Fehler wartet es jedes Mal länger (2, 4, 8, höchstens 10
+- Es fragt den OpenTodo-Server sofort, wenn die Seite geöffnet wird, und nach einer Änderung der
+  Einstellungen, danach alle 2 Minuten, solange die Karte an ist oder die Seite gezeigt wird (bei
+  ausgeschalteter Karte und geschlossener Seite fragt es nicht); nach einem Fehler wartet es jedes Mal länger (2, 4, 8, höchstens 10
   Minuten). Jede Runde liest die Aufgaben und die Projekte (`GET /api/v1/tasks`,
   `GET /api/v1/projects`); Erledigt schickt `PATCH /api/v1/tasks/<id>` mit `completed_at`. Sonst geht
   nichts irgendwohin.

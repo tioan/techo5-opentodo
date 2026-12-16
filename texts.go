@@ -13,6 +13,7 @@ type texts struct {
 	NothingToday, NothingOpen  string
 	Loading                    string
 	NotConfigured              string
+	TooMuch                    string // the page does not fit the device
 	Encrypted, NoTitle         string
 	ReadOnly, TokenWrong       string
 	Unreachable, NotOpenTodo   string
@@ -39,6 +40,7 @@ var english = texts{
 	NothingToday: "Nothing for today", NothingOpen: "Nothing open",
 	Loading:       "Asking OpenTodo…",
 	NotConfigured: "Set the OpenTodo address and an API token on this device's setup page, on the add-on's card under Add-ons.",
+	TooMuch:       "Too much to show on this page: choose fewer projects in the settings.",
 	Encrypted:     "Encrypted task", NoTitle: "(no title)",
 	ReadOnly: "Read-only token: Done needs a Full access token", TokenWrong: "OpenTodo refuses the API token",
 	Unreachable: "OpenTodo not reachable", NotOpenTodo: "The address does not answer as OpenTodo",
@@ -71,6 +73,7 @@ var german = texts{
 	NothingToday: "Nichts für heute", NothingOpen: "Nichts offen",
 	Loading:       "Frage OpenTodo…",
 	NotConfigured: "Adresse und API-Token von OpenTodo auf der Einrichtungsseite dieses Geräts eintragen, in der Karte des Add-ons unter Add-ons.",
+	TooMuch:       "Zu viel für diese Seite: in den Einstellungen weniger Projekte wählen.",
 	Encrypted:     "Verschlüsselte Aufgabe", NoTitle: "(ohne Titel)",
 	ReadOnly: "Nur Lese-Token: Erledigt braucht ein Token mit vollem Zugriff", TokenWrong: "OpenTodo lehnt das API-Token ab",
 	Unreachable: "OpenTodo nicht erreichbar", NotOpenTodo: "Unter der Adresse antwortet kein OpenTodo",

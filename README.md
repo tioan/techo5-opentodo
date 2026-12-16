@@ -65,8 +65,9 @@ names the projects found and not found.
 
 ## What it does on the device
 
-- It asks the OpenTodo server every 2 minutes, at once when the page is opened and after the
-  settings change; after a failure it waits longer each time (2, 4, 8, at most 10 minutes). Each
+- It asks the OpenTodo server at once when the page is opened and after the settings change, and
+  then every 2 minutes while the card is on or the page is shown (with the card off and the page
+  closed it does not ask); after a failure it waits longer each time (2, 4, 8, at most 10 minutes). Each
   round reads the tasks and the projects (`GET /api/v1/tasks`, `GET /api/v1/projects`); Done sends
   `PATCH /api/v1/tasks/<id>` with `completed_at`. Nothing else goes anywhere.
 - It writes nothing to the device's storage: everything is in memory. It logs to stderr only when

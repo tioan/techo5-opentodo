@@ -293,8 +293,12 @@ func (a *app) onScreen(ctx context.Context, ev addonapi.ScreenEvent) {
 		}
 		a.shown = st.Shown
 		if st.Shown {
-			if !a.fetching && a.now().Sub(a.lastRound) > shownFresh {
+			switch {
+			case a.fetching:
+			case a.now().Sub(a.lastRound) > shownFresh:
 				a.fetch(ctx)
+			default:
+				a.timer.Reset(a.poll) // fresh enough: polling starts again while it is shown
 			}
 		} else if a.banner != "" {
 			a.banner = ""
@@ -459,9 +463,15 @@ func (a *app) onFetched(ctx context.Context, r fetchResult) {
 		r.snap.At = a.now()
 		a.data = r.snap
 	}
-	a.timer.Reset(next)
+	if a.polling() {
+		a.timer.Reset(next)
+	}
 	a.render(ctx, "")
 }
+
+// polling is whether anything shows the tasks between rounds: the card, or the page while it is
+// shown. With neither, the next round is when the page is opened or the settings change.
+func (a *app) polling() bool { return a.cfg.Card != cardOff || a.shown }
 
 // state is what a page or a card is drawn from now.
 func (a *app) state() render {

@@ -234,6 +234,31 @@ func TestPageLimits(t *testing.T) {
 	}
 }
 
+func TestPageTooMuch(t *testing.T) {
+	// When not even the shortest lists fit, the page says so in words the device takes.
+	defer func(caps []int) { sectionCaps = caps }(sectionCaps)
+	sectionCaps = []int{80}
+	r := sampleRender(t, allCfg)
+	var names []string
+	for p := range maxNames {
+		id := fmt.Sprintf("p%d", p)
+		r.data.Projects = append(r.data.Projects, Project{ID: id, Name: fmt.Sprintf("Project %c", 'A'+p)})
+		names = append(names, fmt.Sprintf("Project %c", 'A'+p))
+		for i := range 80 {
+			r.data.Tasks = append(r.data.Tasks, Task{ID: fmt.Sprintf("%s_%d", id, i), ProjectID: id, Position: float64(i),
+				Title: strings.Repeat("Ein sehr langer Titel ", 30)})
+		}
+	}
+	r.cfg.Projects = names
+	root, rows := r.pageScene()
+	if err := addonapi.ValidScene(addonapi.OnPage, root, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 0 || !strings.Contains(mustJSON(root), german.TooMuch) {
+		t.Errorf("not the message: %d rows, %s", len(rows), mustJSON(root))
+	}
+}
+
 func TestCardScenes(t *testing.T) {
 	for _, mode := range cardOptions {
 		for _, lists := range listOptions {

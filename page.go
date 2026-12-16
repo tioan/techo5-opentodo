@@ -101,10 +101,11 @@ func (r render) pageScene() (addonapi.Block, []string) {
 	for _, limit := range sectionCaps {
 		root, rows = r.page(b, limit)
 		if addonapi.ValidScene(addonapi.OnPage, root, nil) == nil {
-			break
+			return root, rows
 		}
 	}
-	return root, rows
+	// Not even the shortest lists fit (very long project names, say): words the device takes.
+	return message(r.x.TooMuch), nil
 }
 
 // message is a page of a few words.
