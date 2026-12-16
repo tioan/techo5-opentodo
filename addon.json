@@ -1,0 +1,22 @@
+{
+  "id": "techo5-opentodo",
+  "version": "0.1.0",
+  "command": ["techo5-opentodo"],
+  "ports": [],
+  "root": false,
+  "memory_mb": 20,
+  "api": 1,
+  "capabilities": ["settings", "screen"],
+  "settings": {
+    "fields": [
+      {"key": "server", "label": "OpenTodo address", "type": "string", "max": 200},
+      {"key": "token", "label": "API token", "type": "secret", "max": 200},
+      {"key": "lists", "label": "Lists", "type": "select", "options": ["Today", "Today and Inbox", "Today and projects"]},
+      {"key": "projects", "label": "Projects (comma-separated)", "type": "string", "max": 400},
+      {"key": "repeat", "label": "Show a Today task in its project too", "type": "bool"},
+      {"key": "card", "label": "Card over the clock", "type": "select", "options": ["Off", "Line", "Compact", "More"]},
+      {"key": "card_projects", "label": "Card projects (comma-separated)", "type": "string", "max": 400}
+    ],
+    "test": true
+  }
+}
