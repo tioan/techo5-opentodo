@@ -7,3 +7,9 @@ tasks of `cmd/fakeopentodo`: `tools/screenshots.sh ~/src/techo5` (Linux only, as
 - `LANG/card-FORM-SIZE.png`: the card over the clock, `FORM` one of `compact`, `more`, `line`.
 
 `LANG` is `de` or `en`, `SIZE` is `show5` (960 by 480) or `show8` (1280 by 800).
+
+The name bar and the card's label show the listing's name (*OpenTodo*) and the icon suggested for it
+(`mdi:checkbox-marked-circle-outline`), as a device draws them for an add-on installed from the
+catalog. The fake daemon knows neither: these were drawn with both put in by hand. Installed without
+the catalog, a device shows the add-on's id and its initials instead.
+

@@ -38,9 +38,11 @@ kommt die Aufgabe zurück, und oben auf der Seite steht, warum.
 - *Off*: keine.
 - *Line*: eine Zeile bei der Uhr, „3 heute · Müll rausbringen“.
 - *Compact*: Heute und wie viele offen sind, dazu die nächsten zwei Aufgaben und wann sie fällig sind.
-- *More*: derselbe Kopf (und wie viele in der Inbox warten) mit bis zu sechs Aufgaben: zuerst die von
-  Heute, dann die der **Card projects**, oder der Listen der Seite, wenn das leer ist, jeweils mit
-  ihrem Projekt vorn („Garten: Hecke schneiden“).
+- *More*: der Kopf zählt Heute und jedes der **Card projects** (oder der Listen der Seite, wenn das
+  leer ist), „6 offen · Garten 2“; darunter die erste Aufgabe von Heute, dann die Aufgaben dieser
+  Projekte, jeweils mit ihrem Projekt vorn („Garten: Hecke schneiden“). Das Gerät zeigt so viele
+  Zeilen, wie die Höhe der Karte fasst: etwa drei auf einem Echo Show 8, eine auf einem Echo Show 5,
+  wo die Zahlen im Kopf trotzdem sagen, was wartet.
 
 Gibt es nichts zu zeigen, verschwindet die Karte. Eine weggewischte Karte bleibt weg, bis sich ändert,
 was sie sagt. Ein Tippen auf die Karte öffnet die Seite.
@@ -86,7 +88,9 @@ nennt die gefundenen und nicht gefundenen Projekte.
 Für den [Add-on-Katalog von TECHO5](https://github.com/HuskerMinion/techo5-addons): der Eintrag der
 Version verlangt `["api1", "screen1", "card1"]` (`card1` wegen der Karte *Line*, die zur Laufzeit als
 Zeilenkarte gesetzt wird), mit den Fähigkeiten `["settings", "screen"]`, ohne Ports, nicht als root,
-`memory_mb` 20. Das Manifest prüft `go tool mkcatalog -manifest addon.json`.
+`memory_mb` 20. Das Manifest prüft `go tool mkcatalog -manifest addon.json`. Der Name im Katalog ist
+*OpenTodo*; als Icon, das nur der Katalog setzt, ist `mdi:checkbox-marked-circle-outline`
+vorgeschlagen (ohne Icon zeichnet das Gerät die Anfangsbuchstaben des Namens).
 
 ## Bauen
 

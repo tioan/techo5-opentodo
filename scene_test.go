@@ -304,7 +304,10 @@ func TestCardScenes(t *testing.T) {
 	r.cfg.Card = cardMore
 	r.cfg.CardProjects = []string{"Garten"}
 	root, _ = r.cardScene()
-	if len(root.Children) != 7 || !strings.HasPrefix(root.Children[6].Text, "Router") {
+	// One Today line, then the card's projects; the header counts both, as the device may show only
+	// the first line or two.
+	if len(root.Children) != 4 || root.Children[0].Children[2].Text != "6 offen · Garten 2" ||
+		!strings.HasPrefix(root.Children[1].Text, "Steuererklärung") || !strings.HasPrefix(root.Children[2].Text, "Garten: ") {
 		t.Errorf("more: %+v", root.Children)
 	}
 	r.cfg.Lists, r.cfg.CardProjects = listsInbox, nil

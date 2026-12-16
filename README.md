@@ -36,9 +36,11 @@ read-only token, the server not reachable), the task comes back and the top of t
 - *Off*: none.
 - *Line*: one line by the clock, "3 today · Take out the bins".
 - *Compact*: Today and how many are open, with the next two tasks and when they are due.
-- *More*: the same header (and how many wait in the Inbox) with up to six tasks: Today's first,
-  then those of **Card projects**, or of the page's lists when that is empty, each with its project
-  first ("Garden: Cut the hedge").
+- *More*: the header counts Today and each of **Card projects** (or of the page's lists when that
+  is empty), "6 open · Garden 2"; under it the first Today task, then those projects' tasks, each
+  with its project first ("Garden: Cut the hedge"). The device shows as many lines as the card's
+  height holds: about three on an Echo Show 8, one on an Echo Show 5, where the header's counts
+  still say what waits.
 
 With nothing to show, the card goes away. A card swiped away stays away until what it says changes.
 A tap on the card opens the page.
@@ -81,7 +83,9 @@ names the projects found and not found.
 For the [TECHO5 add-on catalog](https://github.com/HuskerMinion/techo5-addons): the version's entry
 requires `["api1", "screen1", "card1"]` (`card1` because of the *Line* card, which is set at run time
 as a line card), with the capabilities `["settings", "screen"]`, no ports, not root, `memory_mb` 20.
-Check the manifest with `go tool mkcatalog -manifest addon.json`.
+Check the manifest with `go tool mkcatalog -manifest addon.json`. The listing's name is *OpenTodo*;
+its icon, which only the catalog sets, is suggested as `mdi:checkbox-marked-circle-outline` (without
+one the device draws the name's initials).
 
 ## Building
 

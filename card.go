@@ -2,14 +2,16 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/HuskerMinion/techo5/echod/pkg/addonapi"
 )
 
 // Lines the card shows, under its header.
 const (
-	compactLines = 2
-	moreLines    = 6
+	compactLines   = 2
+	moreLines      = 6
+	moreTodayLines = 1 // Today's lines on More, before the card's projects
 )
 
 // cardScene is the card over the clock as the settings ask for it, and its form ("" or
@@ -38,7 +40,7 @@ func (r render) cardScene() (*addonapi.Block, string) {
 		if n == 0 {
 			return nil, ""
 		}
-		root := addonapi.Column(r.cardHeader(n, -1))
+		root := addonapi.Column(r.cardHeader(n, nil))
 		for i, t := range b.Today {
 			if i == compactLines {
 				break
@@ -47,14 +49,13 @@ func (r render) cardScene() (*addonapi.Block, string) {
 		}
 		return &root, ""
 	case cardMore:
-		inbox := -1
-		if b.ShowInbox {
-			inbox = len(b.Inbox)
-		}
+		// The device cuts a card at its height (a Show 8 shows some three lines under the header, a
+		// Show 5 one): the header counts every list, then one Today line, then the card's projects.
+		var counts []string
 		lines := make([]addonapi.Block, 0, moreLines)
 		shown := map[string]bool{}
 		for _, t := range b.Today {
-			if len(lines) == moreLines {
+			if len(lines) == moreTodayLines {
 				break
 			}
 			shown[t.ID] = true
@@ -65,6 +66,16 @@ func (r render) cardScene() (*addonapi.Block, string) {
 			if p.Project.ID == "" {
 				prefix = r.x.Inbox
 			}
+			prefix = cut(prefix, 24)
+			left := 0
+			for _, t := range p.Tasks {
+				if !shown[t.ID] {
+					left++
+				}
+			}
+			if left > 0 {
+				counts = append(counts, fmt.Sprintf("%s %d", cut(prefix, 16), left))
+			}
 			for _, t := range p.Tasks {
 				if len(lines) == moreLines {
 					break
@@ -73,30 +84,27 @@ func (r render) cardScene() (*addonapi.Block, string) {
 					continue
 				}
 				shown[t.ID] = true
-				lines = append(lines, r.cardLine(cut(prefix, 24), t))
+				lines = append(lines, r.cardLine(prefix, t))
 			}
 		}
 		if len(lines) == 0 {
 			return nil, ""
 		}
-		root := addonapi.Column(append([]addonapi.Block{r.cardHeader(n, inbox)}, lines...)...)
+		root := addonapi.Column(append([]addonapi.Block{r.cardHeader(n, counts)}, lines...)...)
 		return &root, ""
 	}
 	return nil, ""
 }
 
-// cardHeader is the card's top row: Today, and how many are open; with inbox at 0 or more, how many
-// wait in the Inbox too.
-func (r render) cardHeader(n, inbox int) addonapi.Block {
+// cardHeader is the card's top row: Today, and how many are open; and what counts says (the card's
+// other lists, "Lab 3").
+func (r render) cardHeader(n int, counts []string) addonapi.Block {
 	title := addonapi.Text(r.x.Today)
 	title.Bold, title.MaxLines = true, 1
 	gap := addonapi.Spacer()
 	gap.Weight = 1
-	count := fmt.Sprintf(r.x.Open, n)
-	if inbox > 0 {
-		count += fmt.Sprintf(" · %s %d", r.x.Inbox, inbox)
-	}
-	c := small(count)
+	count := strings.Join(append([]string{fmt.Sprintf(r.x.Open, n)}, counts...), " · ")
+	c := small(cut(count, addonapi.MaxCardText))
 	c.MaxLines = 1
 	return addonapi.Row(title, gap, c)
 }

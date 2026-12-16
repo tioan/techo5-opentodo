@@ -240,7 +240,9 @@ func TestAddonReadOnly(t *testing.T) {
 		t.Error("a read token marked a task done")
 	}
 
-	// The card swiped away stays away while it says the same.
+	// The card swiped away stays away while it says the same. The card is set after the page, so wait
+	// for it to count the task again: a swipe before that sees a card that is about to change.
+	h.wait("the card back to 6", h.has(addonapi.OnCard, "6 heute"))
 	h.srv.DismissCard("techo5-opentodo")
 	h.srv.Emit("techo5-opentodo", addonapi.EventSettings, addonapi.Values{Values: map[string]any{
 		"server": ot.URL, "token": "reader", "card": cardLine, "repeat": true}})
