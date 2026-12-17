@@ -6,6 +6,8 @@ All notable changes to techo5-opentodo. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-17
+
 ### Added
 
 - A page under the Add-ons tab with OpenTodo's Today (its overdue part first), and the Inbox or
@@ -20,3 +22,6 @@ All notable changes to techo5-opentodo. The format follows
 - Subtasks indented under their parent on the page, a step for each level up to three, and marked
   with "›" on the More card; a subtask shown without its parent above it names the parent under its
   title.
+
+[Unreleased]: https://github.com/tioan/techo5-opentodo/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/tioan/techo5-opentodo/releases/tag/v0.1.0
