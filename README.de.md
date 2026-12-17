@@ -13,9 +13,10 @@ Speicher des Geräts.
 | Seite | Karte |
 | --- | --- |
 | ![Die Seite auf einem Echo Show 8](docs/screenshots/de/page-show8.png) | ![Die kompakte Karte](docs/screenshots/de/card-compact-show8.png) |
+| ![Der Tab eines Projekts, Unteraufgaben eingerückt](docs/screenshots/de/page-project-show8.png) | ![Die Karte „More“, eine Unteraufgabe mit ›](docs/screenshots/de/card-more-show8.png) |
 
-Mehr in [docs/screenshots/](docs/screenshots/): jede Bildschirmgröße (`show5`, `show8`) und jede Karte
-(`compact`, `more`, `line`), auf Deutsch (`de`) und Englisch (`en`).
+Mehr in [docs/screenshots/](docs/screenshots/): jede Bildschirmgröße (`show5`, `show8`), die Seite auf dem Tab
+eines Projekts (`page-project`) und jede Karte (`compact`, `more`, `line`), auf Deutsch (`de`) und Englisch (`en`).
 
 ## Was es zeigt
 

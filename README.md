@@ -13,9 +13,10 @@ device's storage.
 | Page | Card |
 | --- | --- |
 | ![The page on an Echo Show 8](docs/screenshots/en/page-show8.png) | ![The compact card](docs/screenshots/en/card-compact-show8.png) |
+| ![A project's tab, its subtasks indented](docs/screenshots/en/page-project-show8.png) | ![The More card, a subtask marked with ›](docs/screenshots/en/card-more-show8.png) |
 
-More in [docs/screenshots/](docs/screenshots/): each screen size (`show5`, `show8`) and each card
-(`compact`, `more`, `line`), in English (`en`) and German (`de`).
+More in [docs/screenshots/](docs/screenshots/): each screen size (`show5`, `show8`), the page on a project's tab
+(`page-project`) and each card (`compact`, `more`, `line`), in English (`en`) and German (`de`).
 
 ## What it shows
 
