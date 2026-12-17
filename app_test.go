@@ -181,6 +181,20 @@ func (h *harness) rowOf(title string) string {
 	return found
 }
 
+// button is the id of the Done or Undo button in the row of a task's title.
+func (h *harness) button(prefix, title string) string {
+	h.t.Helper()
+	sc, _ := h.scene(addonapi.OnPage)
+	row, _ := findBlock(sc.Root, rowPrefix+h.rowOf(title))
+	for _, c := range row.Children {
+		if strings.HasPrefix(c.ID, prefix) {
+			return c.ID
+		}
+	}
+	h.t.Fatalf("no %s button for %q", prefix, title)
+	return ""
+}
+
 func mustJSON(v any) string {
 	b, _ := json.Marshal(v)
 	return string(b)
@@ -195,15 +209,15 @@ func TestAddonMarksDone(t *testing.T) {
 	h.srv.Shown("techo5-opentodo", addonapi.OnPage, true)
 
 	// Done, then Undo within the window: nothing is sent.
-	n := h.rowOf("Müll rausbringen")
+	done := h.button(donePrefix, "Müll rausbringen")
 	before, _ := h.scene(addonapi.OnPage)
-	h.touch(donePrefix + n)
+	h.touch(done)
 	h.wait("the struck row", h.has(addonapi.OnPage, "✓ Müll rausbringen"))
 	after, _ := h.scene(addonapi.OnPage)
 	if after.Set != before.Set {
 		t.Error("the page was set again rather than patched: its list would scroll to the top")
 	}
-	h.touch(undoPrefix + n)
+	h.touch(h.button(undoPrefix, "Müll rausbringen"))
 	h.wait("the row back", func() bool { _, s := h.scene(addonapi.OnPage); return !strings.Contains(s, "✓") })
 	time.Sleep(500 * time.Millisecond)
 	if got := f.Done(); len(got) != 0 {
@@ -211,8 +225,7 @@ func TestAddonMarksDone(t *testing.T) {
 	}
 
 	// Done, and the window runs out: sent, and the task leaves the page and the card.
-	n = h.rowOf("Tomaten gießen")
-	h.touch(donePrefix + n)
+	h.touch(h.button(donePrefix, "Tomaten gießen"))
 	h.wait("the task sent", func() bool { return slices.Equal(f.Done(), []string{"t03"}) })
 	h.wait("the task gone", func() bool { _, s := h.scene(addonapi.OnPage); return !strings.Contains(s, "Tomaten") })
 	h.wait("the card counts it", h.has(addonapi.OnCard, `"text":"6 offen"`))
@@ -231,7 +244,7 @@ func TestAddonReadOnly(t *testing.T) {
 	h.wait("the line card", h.has(addonapi.OnCard, "line:"))
 	h.wait("the page", h.has(addonapi.OnPage, "Müll rausbringen"))
 	h.srv.Shown("techo5-opentodo", addonapi.OnPage, true)
-	h.touch(donePrefix + h.rowOf("Müll rausbringen"))
+	h.touch(h.button(donePrefix, "Müll rausbringen"))
 	h.wait("the failure said", h.has(addonapi.OnPage, "Nur Lese-Token"))
 	if _, s := h.scene(addonapi.OnPage); strings.Contains(s, "✓") || !strings.Contains(s, "Müll rausbringen") {
 		t.Errorf("the task is not back: %s", s)
@@ -336,4 +349,86 @@ func TestAddonPollsOnlyWhenShown(t *testing.T) {
 	h.srv.Emit("techo5-opentodo", addonapi.EventSettings, addonapi.Values{Values: map[string]any{
 		"server": ot.URL, "token": "good", "card": cardCompact}})
 	h.wait("rounds for the card", func() bool { return rounds.Load() >= n+3 })
+}
+
+// drawn is an app without a device that has a page of these tasks, and the Done button of each.
+func drawn(t *testing.T, server string, tasks ...Task) (*app, map[string]string) {
+	t.Helper()
+	a := newApp(log.New(&syncBuffer{}, "", 0))
+	a.undo = time.Hour
+	a.timer = time.NewTimer(time.Hour)
+	a.cfg = parseConfig(map[string]any{"server": server, "token": "good"})
+	a.data = &snapshot{Tasks: tasks, At: time.Now()}
+	root, rows := a.state().pageScene()
+	a.rows = rows
+	buttons := map[string]string{}
+	for n, id := range rows {
+		row, _ := findBlock(root, rowPrefix+itoa(n))
+		buttons[id] = row.Children[len(row.Children)-1].ID
+	}
+	return a, buttons
+}
+
+func TestTapFollowsTheTask(t *testing.T) {
+	due := &Due{Date: todayIn(time.Now(), time.UTC)}
+	a, buttons := drawn(t, "http://127.0.0.1:1", Task{ID: "a", Title: "A", Due: due}, Task{ID: "b", Title: "B", Due: due})
+	ctx := context.Background()
+	for id, button := range buttons {
+		if !addonapi.ValidName(button) {
+			t.Errorf("%s: %q is not a block id", id, button)
+		}
+	}
+
+	// A round reorders the list before the tap on the first row arrives.
+	first := a.rows[0]
+	slices.Reverse(a.rows)
+	a.touch(ctx, buttons[first])
+	if len(a.marks) != 1 || a.marks[first] == nil {
+		t.Fatalf("marked %v, tapped %s", a.marks, first)
+	}
+
+	// The task has left the page: the tap marks nothing, not whatever took its row.
+	second := a.rows[0]
+	a.rows = []string{first}
+	a.touch(ctx, buttons[second])
+	if len(a.marks) != 1 {
+		t.Errorf("marked %v", a.marks)
+	}
+
+	// The page still shows tasks the settings' server has not given: no Done for them.
+	a.rows, a.data = []string{first, second}, nil
+	a.touch(ctx, buttons[second])
+	if len(a.marks) != 1 {
+		t.Errorf("marked without data %v", a.marks)
+	}
+}
+
+func TestDoneStaysWithItsServer(t *testing.T) {
+	// Two servers with the same token and the same task ids.
+	for name, finish := range map[string]func(*app, context.Context){
+		"undo window over": func(a *app, ctx context.Context) {
+			a.send(ctx, expiry{"t05", a.marks["t05"].seq})
+			select {
+			case <-a.completed:
+			case <-time.After(5 * time.Second):
+			}
+		},
+		"add-on stopped": func(a *app, _ context.Context) { a.flush() },
+	} {
+		t.Run(name, func(t *testing.T) {
+			shown, shownSrv := fakeServer(t)
+			other, otherSrv := fakeServer(t)
+			a, buttons := drawn(t, shownSrv.URL, Task{ID: "t05", Title: "Milch", Due: &Due{Date: todayIn(time.Now(), time.UTC)}})
+			ctx := context.Background()
+			a.touch(ctx, buttons["t05"])
+			a.applySettings(ctx, map[string]any{"server": otherSrv.URL, "token": "good"}, false)
+			finish(a, ctx)
+			if got := other.Done(); len(got) != 0 {
+				t.Errorf("sent to the new server: %v", got)
+			}
+			if got := shown.Done(); !slices.Equal(got, []string{"t05"}) {
+				t.Errorf("sent to the task's server: %v", got)
+			}
+		})
+	}
 }

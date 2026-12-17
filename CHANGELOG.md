@@ -6,6 +6,17 @@ All notable changes to techo5-opentodo. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A Done or Undo tap marks the task whose button was drawn, also when a refresh reorders the list
+  around the tap.
+- A Done still within its 5 seconds when the address or token changes goes to the server the task
+  was shown from, never to the new one.
+
+### Changed
+
+- The README says that with an `http://` address the API token travels in clear text.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added
