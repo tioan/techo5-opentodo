@@ -5,8 +5,8 @@
 #
 #   tools/screenshots.sh ~/src/techo5
 #
-# For each language (de, en) and screen (show5, show8) it writes page-SIZE.png and
-# card-FORM-SIZE.png (compact, more, line) under docs/screenshots/LANG/.
+# For each language (de, en) and screen (show5, show8) it writes page-SIZE.png, page-project-SIZE.png
+# and card-FORM-SIZE.png (compact, more, line) under docs/screenshots/LANG/.
 set -eu
 
 techo5=${1:?usage: tools/screenshots.sh TECHO5_CHECKOUT}
@@ -40,12 +40,19 @@ for lang in de en; do
  "projects": "Haushalt, Einkauf, Garten", "card": "$card", "card_projects": "Lab"}
 EOF
 			rm -f "$work"/shot*.png
-			# tile brings the page up, as a tap on the add-on's tile does; quit ends it all.
-			(sleep 3; echo tile; sleep 3; echo quit) |
+			# tile brings the page up, as a tap on the add-on's tile does; with Compact, the page is kept
+			# and its first project's chip tapped, for the project's view with its subtasks; quit ends
+			# it all.
+			(sleep 3; echo tile; sleep 3
+				if [ "$form" = compact ]; then
+					cp "$work/shot.png" "$out/page-$size.png"
+					echo touch v_p0; sleep 3
+					cp "$work/shot.png" "$out/page-project-$size.png"
+				fi
+				echo quit) |
 				TECHO5_OPENTODO_LANGUAGE=$lang "$work/techo5-addon-fake" -manifest addon.json \
 					-settings "$work/values.json" -png "$work/shot.png" -size "$size" -- "$work/techo5-opentodo" \
 					>"$work/fake.log" 2>&1 || { cat "$work/fake.log"; exit 1; }
-			[ "$form" != compact ] || cp "$work/shot.png" "$out/page-$size.png"
 			cp "$work/shot-card.png" "$out/card-$form-$size.png"
 		done
 	done

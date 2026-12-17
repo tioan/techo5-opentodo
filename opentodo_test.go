@@ -31,7 +31,7 @@ func TestClient(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(tasks) != 21 { // the completed one is not kept
+	if len(tasks) != 23 { // the completed one is not kept
 		t.Errorf("%d tasks", len(tasks))
 	}
 	projects, err := c.projects(ctx)

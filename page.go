@@ -133,6 +133,11 @@ func (r render) page(b board, limit int) (addonapi.Block, []string) {
 	}
 	add := func(heading, color string, tasks []Task, inToday bool, hidden int, empty string) {
 		s := addonapi.Section{Heading: cut(heading, addonapi.MaxLabel), Color: color}
+		// Today is in its own order, not a tree: none of its tasks is indented.
+		var depth map[string]int
+		if !inToday {
+			depth = depths(tasks)
+		}
 		for i, t := range tasks {
 			if i == limit {
 				s.Items = append(s.Items, small(fmt.Sprintf(r.x.More, len(tasks)-limit)))
@@ -140,7 +145,7 @@ func (r render) page(b board, limit int) (addonapi.Block, []string) {
 			}
 			n := len(rows)
 			rows = append(rows, t.ID)
-			s.Items = append(s.Items, r.row(n, t, b, inToday))
+			s.Items = append(s.Items, r.row(n, t, b, inToday, depth[t.ID]))
 		}
 		if hidden > 0 {
 			s.Items = append(s.Items, small(fmt.Sprintf(r.x.MoreInToday, hidden)))
@@ -214,14 +219,16 @@ func small(words string) addonapi.Block {
 }
 
 // row is a task's row, n its index: its title, with its project's name under it in Today; when it is
-// due; and Done. A task being marked done is struck, with Undo while its undo window lasts.
-func (r render) row(n int, t Task, b board, inToday bool) addonapi.Block {
+// due; and Done. A task being marked done is struck, with Undo while its undo window lasts. A subtask
+// under its parent (depth above 0) is indented a step for each level, up to maxIndent; one shown
+// without its parent above it names the parent under its title instead.
+func (r render) row(n int, t Task, b board, inToday bool, depth int) addonapi.Block {
 	id := strconv.Itoa(n)
 	title := r.title(t, maxTitle)
 	if m := r.marks[t.ID]; m != 0 {
 		words := addonapi.Text("✓ " + title)
 		words.Size, words.MaxLines, words.Weight = addonapi.SizeSmall, 2, 1
-		row := addonapi.Row(words)
+		row := indented(depth, words)
 		if m == markWaiting {
 			row.Children = append(row.Children, addonapi.Button(undoPrefix+id, r.x.Undo, "mdi:undo"))
 		}
@@ -231,14 +238,21 @@ func (r render) row(n int, t Task, b board, inToday bool) addonapi.Block {
 	words := addonapi.Text(title)
 	words.MaxLines = 2
 	main := words
+	var under []string
 	if name := b.project(t); inToday && name != "" {
-		p := small(cut(cleanText(name), 64))
+		under = append(under, cut(cleanText(name), 64))
+	}
+	if p, ok := b.parent(t); ok && depth == 0 {
+		under = append(under, parentMark+r.title(p, 64))
+	}
+	if len(under) > 0 {
+		p := small(strings.Join(under, " "))
 		p.MaxLines = 1
 		main = addonapi.Column(words, p)
 		main.Spacing = "none"
 	}
 	main.Weight = 1
-	row := addonapi.Row(main)
+	row := indented(depth, main)
 	if hint := r.dueHint(t); hint != "" {
 		h := small(hint)
 		h.MaxLines = 1
@@ -247,6 +261,20 @@ func (r render) row(n int, t Task, b board, inToday bool) addonapi.Block {
 	row.Children = append(row.Children, addonapi.Button(donePrefix+id, r.x.Done, "mdi:check"))
 	row.ID = rowPrefix + id
 	return row
+}
+
+// parentMark comes before a parent's name under its subtask's title, and before a subtask's title on
+// the card: a character the device's fonts have.
+const parentMark = "› "
+
+// indented is a row of first, after a step of room for each level of depth up to maxIndent: a spacer
+// with no weight, which the device draws at a fixed width.
+func indented(depth int, first addonapi.Block) addonapi.Block {
+	kids := make([]addonapi.Block, 0, min(max(depth, 0), maxIndent)+3)
+	for range min(max(depth, 0), maxIndent) {
+		kids = append(kids, addonapi.Spacer())
+	}
+	return addonapi.Row(append(kids, first)...)
 }
 
 // title is a task's title as it can be shown: one line of words without hidden characters, at most

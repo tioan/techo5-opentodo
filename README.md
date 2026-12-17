@@ -13,18 +13,22 @@ device's storage.
 | Page | Card |
 | --- | --- |
 | ![The page on an Echo Show 8](docs/screenshots/en/page-show8.png) | ![The compact card](docs/screenshots/en/card-compact-show8.png) |
+| ![A project's tab, its subtasks indented](docs/screenshots/en/page-project-show8.png) | ![The More card, a subtask marked with ›](docs/screenshots/en/card-more-show8.png) |
 
-More in [docs/screenshots/](docs/screenshots/): each screen size (`show5`, `show8`) and each card
-(`compact`, `more`, `line`), in English (`en`) and German (`de`).
+More in [docs/screenshots/](docs/screenshots/): each screen size (`show5`, `show8`), the page on a project's tab
+(`page-project`) and each card (`compact`, `more`, `line`), in English (`en`) and German (`de`).
 
 ## What it shows
 
 **The page.** Today first: what is overdue (since when, "since Fri"), then what is due today (by
 what time, "by 7:00 PM"), each Today task with its project's name under it. With **Lists** set to
 *Today and Inbox* or *Today and projects*, the Inbox or each project named follows, in its own order,
-subtasks after their parent; chips in the name bar switch between All, Today, and the Inbox or the
-first two projects. A task Today already shows is not repeated in its project's list, which says
-"2 more in Today" instead, unless **Show a Today task in its project too** is on.
+each subtask indented under its parent, a step for each level (three at most); chips in the name bar
+switch between All, Today, and the Inbox or the first two projects. A task Today already shows is
+not repeated in its project's list, which says "2 more in Today" instead, unless **Show a Today task
+in its project too** is on. A subtask shown without its parent above it (in Today, or in a project
+whose list leaves its parent to Today) is not indented and names its parent under its title
+("› Clear out the cellar").
 
 **Done.** A tap on a task's **Done** strikes it at once and gives it an **Undo** button. After 5
 seconds without Undo the add-on marks it done on the server and asks again; a recurring task then
@@ -38,7 +42,8 @@ read-only token, the server not reachable), the task comes back and the top of t
 - *Compact*: Today and how many are open, with the next two tasks and when they are due.
 - *More*: the header counts Today and each of **Card projects** (or of the page's lists when that
   is empty), "6 open · Garden 2"; under it the first Today task, then those projects' tasks, each
-  with its project first ("Garden: Cut the hedge"). The device shows as many lines as the card's
+  with its project first ("Garden: Cut the hedge"), a subtask right under its parent with "›" instead
+("› Label the boxes"). The device shows as many lines as the card's
   height holds: about three on an Echo Show 8, one on an Echo Show 5, where the header's counts
   still say what waits.
 

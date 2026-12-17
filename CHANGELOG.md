@@ -17,3 +17,6 @@ All notable changes to techo5-opentodo. The format follows
 - Settings with a Test button that says the server's version, whom the token signs in as, whether it
   may mark tasks done, and which of the projects named were found.
 - English and German, by the device's screen language.
+- Subtasks indented under their parent on the page, a step for each level up to three, and marked
+  with "›" on the More card; a subtask shown without its parent above it names the parent under its
+  title.

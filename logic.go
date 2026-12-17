@@ -17,6 +17,9 @@ const ciphertextPrefix = "enc:v1:"
 // maxParents is how far up a chain of parents is followed, so a cycle in synced data ends.
 const maxParents = 64
 
+// maxIndent is how many steps a subtask is indented at most on the page; deeper ones stay at it.
+const maxIndent = 3
+
 const dateLayout = "2006-01-02"
 
 func (t Task) open() bool {
@@ -209,6 +212,21 @@ func treeOrder(tasks []Task) []Task {
 		if !seen[t.ID] {
 			out = append(out, t)
 		}
+	}
+	return out
+}
+
+// depths is how far each task of list, in tree order, sits under a parent shown before it in the same
+// list: 1 under a parent that is itself 0, and so on. A task whose parent is not in list is 0, as is
+// every task not a subtask.
+func depths(list []Task) map[string]int {
+	out := make(map[string]int, len(list))
+	for _, t := range list {
+		d := 0
+		if p, ok := out[t.ParentID]; ok && t.ParentID != "" && t.ParentID != t.ID {
+			d = p + 1
+		}
+		out[t.ID] = d
 	}
 	return out
 }

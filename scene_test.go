@@ -48,7 +48,7 @@ func TestBoard(t *testing.T) {
 	r := sampleRender(t, allCfg)
 	b := buildBoard(r.cfg, r.data, r.now, r.zone, nil)
 	// Overdue first, then by time, then the untimed by priority; the archived project's task is left out.
-	if got, want := ids(b.Today), []string{"t01", "t02", "t03", "t04", "t05", "t06"}; !slices.Equal(got, want) {
+	if got, want := ids(b.Today), []string{"t01", "t02", "t03", "t04", "t05", "t24", "t06"}; !slices.Equal(got, want) {
 		t.Errorf("Today %v, want %v", got, want)
 	}
 	if got := ids(b.Overdue); !slices.Equal(got, []string{"t01", "t02"}) {
@@ -57,9 +57,9 @@ func TestBoard(t *testing.T) {
 	if !slices.Equal(b.Missing, []string{"Nirgends"}) || len(b.Projects) != 3 {
 		t.Fatalf("projects %d, missing %v", len(b.Projects), b.Missing)
 	}
-	// Haushalt without its Today tasks (t02, t04), a subtask after its parent.
+	// Haushalt without its Today tasks (t02, t04), a subtask after its parent, its own after it.
 	h := b.Projects[0]
-	if got := ids(h.Tasks); !slices.Equal(got, []string{"t10", "t11", "t12"}) || h.InToday != 2 {
+	if got := ids(h.Tasks); !slices.Equal(got, []string{"t10", "t11", "t12", "t23"}) || h.InToday != 2 {
 		t.Errorf("Haushalt %v, %d in Today", got, h.InToday)
 	}
 	// Lab: the Someday task is not listed.
@@ -73,7 +73,7 @@ func TestBoard(t *testing.T) {
 
 	r.cfg.Repeat = true
 	b = buildBoard(r.cfg, r.data, r.now, r.zone, nil)
-	if got := ids(b.Projects[0].Tasks); !slices.Equal(got, []string{"t02", "t04", "t10", "t11", "t12"}) || b.Projects[0].InToday != 0 {
+	if got := ids(b.Projects[0].Tasks); !slices.Equal(got, []string{"t02", "t04", "t10", "t11", "t12", "t23"}) || b.Projects[0].InToday != 0 {
 		t.Errorf("repeated: Haushalt %v", got)
 	}
 
@@ -286,13 +286,13 @@ func TestCardScenes(t *testing.T) {
 	r := sampleRender(t, allCfg)
 	r.cfg.Card = cardLine
 	root, _ := r.cardScene()
-	if got := root.Children[0].Text; got != "6 heute · Steuererklärung abgeben" {
+	if got := root.Children[0].Text; got != "7 heute · Steuererklärung abgeben" {
 		t.Errorf("line %q", got)
 	}
 	r.cfg.Card = cardCompact
 	root, _ = r.cardScene()
 	b, _ := json.Marshal(root)
-	for _, want := range []string{`"text":"Heute","bold":true`, `"text":"6 offen"`, "Steuererklärung abgeben · seit So.",
+	for _, want := range []string{`"text":"Heute","bold":true`, `"text":"7 offen"`, "Steuererklärung abgeben · seit So.",
 		"Rechnung Stadtwerke bezahlen · seit Di."} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("compact lacks %s: %s", want, b)
@@ -306,7 +306,7 @@ func TestCardScenes(t *testing.T) {
 	root, _ = r.cardScene()
 	// One Today line, then the card's projects; the header counts both, as the device may show only
 	// the first line or two.
-	if len(root.Children) != 4 || root.Children[0].Children[2].Text != "6 offen · Garten 2" ||
+	if len(root.Children) != 4 || root.Children[0].Children[2].Text != "7 offen · Garten 2" ||
 		!strings.HasPrefix(root.Children[1].Text, "Steuererklärung") || !strings.HasPrefix(root.Children[2].Text, "Garten: ") {
 		t.Errorf("more: %+v", root.Children)
 	}
@@ -328,7 +328,7 @@ func TestCardScenes(t *testing.T) {
 	r = sampleRender(t, allCfg)
 	r.cfg.Card, r.marks = cardLine, map[string]marking{"t01": markWaiting}
 	root, _ = r.cardScene()
-	if got := root.Children[0].Text; got != "5 heute · Rechnung Stadtwerke bezahlen" {
+	if got := root.Children[0].Text; got != "6 heute · Rechnung Stadtwerke bezahlen" {
 		t.Errorf("line while marking %q", got)
 	}
 }
