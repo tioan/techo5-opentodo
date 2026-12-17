@@ -191,7 +191,7 @@ func TestAddonMarksDone(t *testing.T) {
 	h := start(t, map[string]any{"server": ot.URL, "token": "good", "lists": listsProjects,
 		"projects": "Haushalt, Lab", "card": cardCompact})
 	h.wait("the page", h.has(addonapi.OnPage, "Müll rausbringen"))
-	h.wait("the card", h.has(addonapi.OnCard, `"text":"6 offen"`))
+	h.wait("the card", h.has(addonapi.OnCard, `"text":"7 offen"`))
 	h.srv.Shown("techo5-opentodo", addonapi.OnPage, true)
 
 	// Done, then Undo within the window: nothing is sent.
@@ -215,7 +215,7 @@ func TestAddonMarksDone(t *testing.T) {
 	h.touch(donePrefix + n)
 	h.wait("the task sent", func() bool { return slices.Equal(f.Done(), []string{"t03"}) })
 	h.wait("the task gone", func() bool { _, s := h.scene(addonapi.OnPage); return !strings.Contains(s, "Tomaten") })
-	h.wait("the card counts it", h.has(addonapi.OnCard, `"text":"5 offen"`))
+	h.wait("the card counts it", h.has(addonapi.OnCard, `"text":"6 offen"`))
 
 	// A chip switches the view.
 	h.touch("v_p1")
@@ -242,7 +242,7 @@ func TestAddonReadOnly(t *testing.T) {
 
 	// The card swiped away stays away while it says the same. The card is set after the page, so wait
 	// for it to count the task again: a swipe before that sees a card that is about to change.
-	h.wait("the card back to 6", h.has(addonapi.OnCard, "6 heute"))
+	h.wait("the card back to 7", h.has(addonapi.OnCard, "7 heute"))
 	h.srv.DismissCard("techo5-opentodo")
 	h.srv.Emit("techo5-opentodo", addonapi.EventSettings, addonapi.Values{Values: map[string]any{
 		"server": ot.URL, "token": "reader", "card": cardLine, "repeat": true}})

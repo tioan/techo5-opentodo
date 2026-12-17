@@ -85,6 +85,8 @@ func Sample(now time.Time, zone *time.Location) (tasks, projects []map[string]an
 		task("t20", "Blumenzwiebeln setzen", "p_garten", map[string]any{"start": day(3)}),
 		task("t21", "Altes Konto kündigen", "p_alt", map[string]any{"due": due(-10, "")}),
 		task("t22", "Wasserfilter tauschen", "p_haushalt", map[string]any{"completed_at": now.UnixMilli() - 3600_000}),
+		task("t23", "Etiketten drucken", "p_haushalt", map[string]any{"parent_id": "t12"}),
+		task("t24", "Belege sammeln", "", map[string]any{"parent_id": "t01", "due": due(0, "")}),
 	}
 	return tasks, projects
 }

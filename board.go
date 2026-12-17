@@ -30,6 +30,7 @@ type board struct {
 	Missing        []string      // names in the settings no live, active project has
 	CardProjects   []projectList // the card's projects (More), or the page's when it names none
 	projectName    map[string]string
+	tasks          map[string]Task // every task of the snapshot, by id, for a subtask's parent
 }
 
 // todayIn is the day it is at now in zone.
@@ -84,6 +85,7 @@ func buildBoard(cfg config, s *snapshot, now time.Time, zone *time.Location, ski
 	for _, t := range s.Tasks {
 		byID[t.ID] = t
 	}
+	b.tasks = byID
 	var tasks []Task
 	for _, t := range s.Tasks {
 		if t.open() && !skip[t.ID] {
@@ -170,3 +172,12 @@ func buildBoard(cfg config, s *snapshot, now time.Time, zone *time.Location, ski
 
 // project is the name of a task's project, or "" for none.
 func (b board) project(t Task) string { return b.projectName[t.ProjectID] }
+
+// parent is a subtask's parent, when the snapshot has it.
+func (b board) parent(t Task) (Task, bool) {
+	if t.ParentID == "" || t.ParentID == t.ID {
+		return Task{}, false
+	}
+	p, ok := b.tasks[t.ParentID]
+	return p, ok
+}

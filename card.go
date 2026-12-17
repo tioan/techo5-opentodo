@@ -45,7 +45,7 @@ func (r render) cardScene() (*addonapi.Block, string) {
 			if i == compactLines {
 				break
 			}
-			root.Children = append(root.Children, r.cardLine("", t))
+			root.Children = append(root.Children, r.cardLine("", t, false))
 		}
 		return &root, ""
 	case cardMore:
@@ -59,7 +59,7 @@ func (r render) cardScene() (*addonapi.Block, string) {
 				break
 			}
 			shown[t.ID] = true
-			lines = append(lines, r.cardLine("", t))
+			lines = append(lines, r.cardLine("", t, false))
 		}
 		for _, p := range b.CardProjects {
 			prefix := cleanText(p.Project.Name)
@@ -76,6 +76,7 @@ func (r render) cardScene() (*addonapi.Block, string) {
 			if left > 0 {
 				counts = append(counts, fmt.Sprintf("%s %d", cut(prefix, 16), left))
 			}
+			here := map[string]bool{} // the project's tasks with a line, so far
 			for _, t := range p.Tasks {
 				if len(lines) == moreLines {
 					break
@@ -84,7 +85,11 @@ func (r render) cardScene() (*addonapi.Block, string) {
 					continue
 				}
 				shown[t.ID] = true
-				lines = append(lines, r.cardLine(prefix, t))
+				// A subtask right under its parent's line (the project's lines are in tree order)
+				// is marked as one, without the project's name again.
+				sub := t.ParentID != "" && here[t.ParentID]
+				here[t.ID] = true
+				lines = append(lines, r.cardLine(prefix, t, sub))
 			}
 		}
 		if len(lines) == 0 {
@@ -110,10 +115,13 @@ func (r render) cardHeader(n int, counts []string) addonapi.Block {
 }
 
 // cardLine is one task on the card, one line, with its project's name first when prefix is one and
-// when it is due when it says something.
-func (r render) cardLine(prefix string, t Task) addonapi.Block {
+// when it is due when it says something; a subtask under its parent's line (sub) with parentMark
+// instead of the project's name.
+func (r render) cardLine(prefix string, t Task, sub bool) addonapi.Block {
 	words := r.title(t, maxCardTitle)
-	if prefix != "" {
+	if sub {
+		words = parentMark + words
+	} else if prefix != "" {
 		words = prefix + ": " + words
 	}
 	if hint := r.dueHint(t); hint != "" {

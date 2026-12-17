@@ -22,10 +22,13 @@ Mehr in [docs/screenshots/](docs/screenshots/): jede Bildschirmgröße (`show5`,
 **Die Seite.** Zuerst Heute: was überfällig ist (seit wann, „seit Fr.“), dann was heute fällig ist
 (bis wann, „bis 19:00“), bei jeder Aufgabe aus Heute der Name ihres Projekts darunter. Steht
 **Lists** auf *Today and Inbox* oder *Today and projects*, folgen die Inbox oder die genannten
-Projekte, jeweils in ihrer eigenen Reihenfolge, Unteraufgaben nach ihrer Hauptaufgabe; Chips in der
-Namensleiste schalten zwischen Alles, Heute und der Inbox oder den ersten beiden Projekten um. Eine
-Aufgabe, die schon unter Heute steht, wiederholt ihr Projekt nicht, es sagt stattdessen „2 weitere in
-Heute“, außer **Show a Today task in its project too** ist an.
+Projekte, jeweils in ihrer eigenen Reihenfolge, jede Unteraufgabe unter ihrer Hauptaufgabe eingerückt,
+eine Stufe je Ebene (höchstens drei); Chips in der Namensleiste schalten zwischen Alles, Heute und der
+Inbox oder den ersten beiden Projekten um. Eine Aufgabe, die schon unter Heute steht, wiederholt ihr
+Projekt nicht, es sagt stattdessen „2 weitere in Heute“, außer **Show a Today task in its project
+too** ist an. Eine Unteraufgabe, über der ihre Hauptaufgabe nicht steht (in Heute, oder in einem
+Projekt, dessen Liste die Hauptaufgabe Heute überlässt), ist nicht eingerückt und nennt ihre
+Hauptaufgabe unter ihrem Titel („› Keller aufräumen“).
 
 **Erledigt.** Ein Tippen auf **Erledigt** streicht die Aufgabe sofort durch und gibt ihr den Knopf
 **Rückgängig**. Nach 5 Sekunden ohne Rückgängig markiert das Add-on sie auf dem Server als erledigt
@@ -40,7 +43,8 @@ kommt die Aufgabe zurück, und oben auf der Seite steht, warum.
 - *Compact*: Heute und wie viele offen sind, dazu die nächsten zwei Aufgaben und wann sie fällig sind.
 - *More*: der Kopf zählt Heute und jedes der **Card projects** (oder der Listen der Seite, wenn das
   leer ist), „6 offen · Garten 2“; darunter die erste Aufgabe von Heute, dann die Aufgaben dieser
-  Projekte, jeweils mit ihrem Projekt vorn („Garten: Hecke schneiden“). Das Gerät zeigt so viele
+  Projekte, jeweils mit ihrem Projekt vorn („Garten: Hecke schneiden“), eine Unteraufgabe direkt unter
+ihrer Hauptaufgabe stattdessen mit „›“ („› Kisten beschriften“). Das Gerät zeigt so viele
   Zeilen, wie die Höhe der Karte fasst: etwa drei auf einem Echo Show 8, eine auf einem Echo Show 5,
   wo die Zahlen im Kopf trotzdem sagen, was wartet.
 
