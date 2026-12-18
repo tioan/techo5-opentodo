@@ -157,7 +157,7 @@ func TestPageContent(t *testing.T) {
 	r.marks = map[string]marking{"t01": markWaiting, "t03": markSending}
 	root, _ = r.pageScene()
 	row0, _ := findBlock(root, "t_0")
-	if row0.Children[0].Text != "✓ Steuererklärung abgeben" || row0.Children[1].ID != "u_0" || row0.Children[1].Label != "Rückgängig" {
+	if row0.Children[0].Text != "✓ Steuererklärung abgeben" || row0.Children[1].ID != "u_0_"+taskKey("t01") || row0.Children[1].Label != "Rückgängig" {
 		t.Errorf("waiting row %+v", row0)
 	}
 	row2, _ := findBlock(root, "t_2")

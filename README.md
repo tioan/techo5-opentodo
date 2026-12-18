@@ -67,6 +67,11 @@ On the device's setup page, on the add-on's card under **Add-ons**:
 | Card over the clock | *Off*, *Line*, *Compact* or *More*. |
 | Card projects (comma-separated) | For *More*: the projects whose tasks follow Today's; empty takes the page's lists. |
 
+**Use `https://` where you can.** With an `http://` address, or one without a scheme, the API token
+travels in clear text, and anyone on the network path can read it and use it. A Done still waiting
+for its 5 seconds when the address or token changes goes to the server it was shown from, with the
+old token.
+
 **Test** says the server's version and whom the token signs in as, warns of a read-only token, and
 names the projects found and not found.
 
@@ -116,7 +121,8 @@ cd ~/src/techo5/echod && go run ./cmd/techo5-addon-fake -manifest ~/src/techo5-o
   -settings /tmp/values.json -png /tmp/page.png -- ~/src/techo5-opentodo/techo5-opentodo
 ```
 
-Type `tile` to open the page, `touch d_0` for Done on its first row. `tools/screenshots.sh
+Type `tile` to open the page, `scene page` shows the buttons' ids, and `touch <id>` with one of
+the `d_…` ids is Done on its task. `tools/screenshots.sh
 ~/src/techo5` draws the pictures in `docs/screenshots/`. `TECHO5_OPENTODO_LANGUAGE=de` (or `en`)
 shows the page in that language whatever the device's is.
 

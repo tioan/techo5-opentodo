@@ -1,6 +1,6 @@
 {
   "id": "techo5-opentodo",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "command": ["techo5-opentodo"],
   "ports": [],
   "root": false,

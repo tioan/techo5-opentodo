@@ -70,6 +70,11 @@ benennt die Felder auf Englisch):
 | Card over the clock | *Off*, *Line*, *Compact* oder *More*. |
 | Card projects (comma-separated) | Für *More*: die Projekte, deren Aufgaben auf die von Heute folgen; leer nimmt die Listen der Seite. |
 
+**Nimm `https://`, wo es geht.** Bei einer `http://`-Adresse oder einer ohne Schema geht das
+API-Token im Klartext übers Netz, und wer auf dem Weg mitliest, kann es benutzen. Ein „Erledigt“,
+das noch auf seine 5 Sekunden wartet, wenn sich Adresse oder Token ändern, geht an den Server, von
+dem die Aufgabe kam, mit dem alten Token.
+
 **Test** nennt die Version des Servers und als wen das Token anmeldet, warnt vor einem Lese-Token und
 nennt die gefundenen und nicht gefundenen Projekte.
 
@@ -121,7 +126,8 @@ cd ~/src/techo5/echod && go run ./cmd/techo5-addon-fake -manifest ~/src/techo5-o
   -settings /tmp/values.json -png /tmp/page.png -- ~/src/techo5-opentodo/techo5-opentodo
 ```
 
-`tile` öffnet die Seite, `touch d_0` tippt auf Erledigt in ihrer ersten Zeile. `tools/screenshots.sh
+`tile` öffnet die Seite, `scene page` zeigt die IDs der Knöpfe, `touch <id>` mit
+einer `d_…`-ID tippt auf Erledigt bei ihrer Aufgabe. `tools/screenshots.sh
 ~/src/techo5` zeichnet die Bilder in `docs/screenshots/`. `TECHO5_OPENTODO_LANGUAGE=de` (oder `en`)
 zeigt die Seite in dieser Sprache, gleich welche das Gerät hat.
 

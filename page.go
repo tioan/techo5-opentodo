@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"strconv"
 	"strings"
@@ -18,8 +20,10 @@ const (
 	viewP0    = "v_p0" // the first chosen project; v_p1 the second
 )
 
-// Block ids of a task's row on the page: t_<n> the row, d_<n> its Done button, u_<n> its Undo
-// button, n an index into the page's rows (scene ids may not hold a task's own id).
+// Block ids of a task's row on the page: t_<n> the row, d_<n>_<key> its Done button, u_<n>_<key> its
+// Undo button; n is an index into the page's rows, key stands for the task (taskKey). A tap tells the
+// add-on only the block's id, and the list may have changed its order since the tap: the key, not n,
+// says which task was tapped.
 const (
 	rowPrefix  = "t_"
 	donePrefix = "d_"
@@ -36,6 +40,13 @@ const (
 // sectionCaps are how many tasks a section shows, tried in turn until the page fits the device's
 // limits (blocks, bytes).
 var sectionCaps = []int{30, 20, 12, 6, 3}
+
+// taskKey stands for a task in a block id, which may not hold the task's own id (lowercase letters,
+// digits and underscores, 32 characters).
+func taskKey(id string) string {
+	sum := sha256.Sum256([]byte(id))
+	return hex.EncodeToString(sum[:8])
+}
 
 // marking is where a task being marked done is: waiting for its undo window to end, or sent.
 type marking int
@@ -224,13 +235,14 @@ func small(words string) addonapi.Block {
 // without its parent above it names the parent under its title instead.
 func (r render) row(n int, t Task, b board, inToday bool, depth int) addonapi.Block {
 	id := strconv.Itoa(n)
+	tap := id + "_" + taskKey(t.ID)
 	title := r.title(t, maxTitle)
 	if m := r.marks[t.ID]; m != 0 {
 		words := addonapi.Text("✓ " + title)
 		words.Size, words.MaxLines, words.Weight = addonapi.SizeSmall, 2, 1
 		row := indented(depth, words)
 		if m == markWaiting {
-			row.Children = append(row.Children, addonapi.Button(undoPrefix+id, r.x.Undo, "mdi:undo"))
+			row.Children = append(row.Children, addonapi.Button(undoPrefix+tap, r.x.Undo, "mdi:undo"))
 		}
 		row.ID = rowPrefix + id
 		return row
@@ -258,7 +270,7 @@ func (r render) row(n int, t Task, b board, inToday bool, depth int) addonapi.Bl
 		h.MaxLines = 1
 		row.Children = append(row.Children, h)
 	}
-	row.Children = append(row.Children, addonapi.Button(donePrefix+id, r.x.Done, "mdi:check"))
+	row.Children = append(row.Children, addonapi.Button(donePrefix+tap, r.x.Done, "mdi:check"))
 	row.ID = rowPrefix + id
 	return row
 }

@@ -28,11 +28,14 @@ const (
 	flushWithin = 3 * time.Second // marking done what waited, as the add-on is stopped
 )
 
-// mark is a task being marked done: seq tells one tap from the next on the same task.
+// mark is a task being marked done: seq tells one tap from the next on the same task. cl is the
+// server the task was shown from, taken at the tap: the settings may change before it is sent, and it
+// must not go to another one.
 type mark struct {
 	state marking
 	seq   int
 	timer *time.Timer
+	cl    *otClient
 }
 
 type fetchResult struct {
@@ -311,13 +314,25 @@ func (a *app) onScreen(ctx context.Context, ev addonapi.ScreenEvent) {
 	}
 }
 
-// row is the task of a row index in a block id (d_3), when there is one.
+// row is the task a button's block id (d_3_<key>) was drawn for, when the page still has it: found by
+// its key, wherever it is in the list by now.
 func (a *app) row(id, prefix string) (string, bool) {
-	n, err := strconv.Atoi(strings.TrimPrefix(id, prefix))
-	if err != nil || n < 0 || n >= len(a.rows) {
+	_, key, ok := strings.Cut(strings.TrimPrefix(id, prefix), "_")
+	if !ok {
 		return "", false
 	}
-	return a.rows[n], true
+	for _, task := range a.rows {
+		if taskKey(task) == key {
+			return task, true
+		}
+	}
+	return "", false
+}
+
+// listed is whether the task is in what the server of the settings last gave. A page that could not be
+// set anew may still show another server's tasks.
+func (a *app) listed(id string) bool {
+	return a.data != nil && slices.ContainsFunc(a.data.Tasks, func(t Task) bool { return t.ID == id })
 }
 
 func (a *app) touch(ctx context.Context, id string) {
@@ -327,12 +342,12 @@ func (a *app) touch(ctx context.Context, id string) {
 		a.render(ctx, "")
 	case strings.HasPrefix(id, donePrefix):
 		task, ok := a.row(id, donePrefix)
-		if !ok || a.marks[task] != nil {
+		if !ok || a.marks[task] != nil || !a.listed(task) {
 			return
 		}
 		a.seq++
 		seq := a.seq
-		m := &mark{state: markWaiting, seq: seq}
+		m := &mark{state: markWaiting, seq: seq, cl: a.client(a.cfg.Server, a.cfg.Token)}
 		m.timer = time.AfterFunc(a.undo, func() {
 			select {
 			case a.expired <- expiry{task, seq}:
@@ -360,7 +375,7 @@ func (a *app) send(ctx context.Context, e expiry) {
 	}
 	m.state = markSending
 	a.render(ctx, e.id)
-	cl, at := a.client(a.cfg.Server, a.cfg.Token), a.now()
+	cl, at := m.cl, a.now()
 	go func() {
 		sctx, cancel := context.WithTimeout(ctx, sendWithin)
 		defer cancel()
@@ -399,7 +414,6 @@ func (a *app) onCompleted(ctx context.Context, r completion) {
 // flush marks done what still waits for its undo window, as the add-on is stopped: the owner tapped
 // Done and did not undo it.
 func (a *app) flush() {
-	cl := a.client(a.cfg.Server, a.cfg.Token)
 	ctx, cancel := context.WithTimeout(context.Background(), flushWithin)
 	defer cancel()
 	for id, m := range a.marks {
@@ -407,7 +421,7 @@ func (a *app) flush() {
 			continue
 		}
 		m.timer.Stop()
-		if err := cl.complete(ctx, id, a.now()); err != nil {
+		if err := m.cl.complete(ctx, id, a.now()); err != nil {
 			a.log.Printf("marking a task done as the add-on stops: %v", err)
 		}
 	}
