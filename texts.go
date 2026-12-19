@@ -10,6 +10,8 @@ import (
 type texts struct {
 	All, Today, Inbox, Overdue string
 	Done, Undo                 string
+	Yes, Cancel                string // the answers to the question before subtasks are completed
+	AskOne, AskMany            string // that question, for one open subtask and for N
 	NothingToday, NothingOpen  string
 	Loading                    string
 	NotConfigured              string
@@ -37,6 +39,8 @@ type texts struct {
 var english = texts{
 	All: "All", Today: "Today", Inbox: "Inbox", Overdue: "Overdue",
 	Done: "Done", Undo: "Undo",
+	Yes: "All", Cancel: "Cancel",
+	AskOne: "Complete 1 open subtask too?", AskMany: "Complete %d open subtasks too?",
 	NothingToday: "Nothing for today", NothingOpen: "Nothing open",
 	Loading:       "Asking OpenTodo…",
 	NotConfigured: "Set the OpenTodo address and an API token on this device's setup page, on the add-on's card under Add-ons.",
@@ -70,6 +74,8 @@ var english = texts{
 var german = texts{
 	All: "Alles", Today: "Heute", Inbox: "Inbox", Overdue: "Überfällig",
 	Done: "Erledigt", Undo: "Rückgängig",
+	Yes: "Alle", Cancel: "Abbrechen",
+	AskOne: "1 offene Unteraufgabe miterledigen?", AskMany: "%d offene Unteraufgaben miterledigen?",
 	NothingToday: "Nichts für heute", NothingOpen: "Nichts offen",
 	Loading:       "Frage OpenTodo…",
 	NotConfigured: "Adresse und API-Token von OpenTodo auf der Einrichtungsseite dieses Geräts eintragen, in der Karte des Add-ons unter Add-ons.",

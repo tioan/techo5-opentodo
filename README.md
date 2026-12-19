@@ -35,6 +35,12 @@ seconds without Undo the add-on marks it done on the server and asks again; a re
 moves to its next date there. Undo within those 5 seconds sends nothing. If the server refuses (a
 read-only token, the server not reachable), the task comes back and the top of the page says why.
 
+**Subtasks.** A task with open subtasks asks first ("Complete 3 open subtasks too?", **All** or
+**Cancel**). **All** completes them at every depth along with it, after the same 5 seconds of
+**Undo**. A recurring task does not ask: it moves on, and the server decides about its subtasks. When
+your account has **Complete subtasks with parent** turned off, Done completes the one task only and
+does not ask. As in OpenTodo's apps, an open subtask under a completed task is in no list here.
+
 **The card** over the clock, as **Card over the clock** says:
 
 - *Off*: none.
@@ -80,8 +86,9 @@ names the projects found and not found.
 - It asks the OpenTodo server at once when the page is opened and after the settings change, and
   then every 2 minutes while the card is on or the page is shown (with the card off and the page
   closed it does not ask); after a failure it waits longer each time (2, 4, 8, at most 10 minutes). Each
-  round reads the tasks and the projects (`GET /api/v1/tasks`, `GET /api/v1/projects`); Done sends
-  `PATCH /api/v1/tasks/<id>` with `completed_at`. Nothing else goes anywhere.
+  round reads the tasks and the projects (`GET /api/v1/tasks`, `GET /api/v1/projects`,
+  `GET /api/v1/me`); Done reads the tasks and the account again and sends one
+  `PATCH /api/v1/tasks/<id>` with `completed_at` for each task it completes. Nothing else goes anywhere.
 - It writes nothing to the device's storage: everything is in memory. It logs to stderr only when
   something changes (connected, a failure, the server answering again), never each round.
 - Times and "today" are in the device's own time zone, which TECHO5 tells add-ons from stage 4 of

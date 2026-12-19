@@ -19,7 +19,7 @@ const (
 	pollMax     = 10 * time.Minute
 	shownFresh  = 15 * time.Second // a page shown within this of the last round asks again only then
 	fetchWithin = 30 * time.Second
-	sendWithin  = 20 * time.Second
+	sendWithin  = time.Minute     // a task with many subtasks is as many requests
 	testWithin  = 8 * time.Second // the device waits 10 for the answer
 	callWithin  = 5 * time.Second // one request to the daemon
 	undoWindow  = 5 * time.Second
@@ -36,6 +36,8 @@ type mark struct {
 	seq   int
 	timer *time.Timer
 	cl    *otClient
+
+	cascade bool // its open subtasks complete with it
 }
 
 type fetchResult struct {
@@ -50,9 +52,10 @@ type expiry struct {
 }
 
 type completion struct {
-	id  string
-	seq int
-	err error
+	id   string
+	seq  int
+	open bool // the task stays open: a recurring one, moved to its next date
+	err  error
 }
 
 // app is the add-on: one loop owns all of this; the goroutines it starts (dialing, asking the server,
@@ -85,6 +88,7 @@ type app struct {
 	timer     *time.Timer
 
 	marks   map[string]*mark
+	ask     string // the task whose row asks before completing its subtasks
 	seq     int
 	banner  string
 	view    string
@@ -236,7 +240,7 @@ func (a *app) applySettings(ctx context.Context, values map[string]any, connecte
 	cfg := parseConfig(values)
 	changed := !cfg.equal(a.cfg)
 	if cfg.Server != a.cfg.Server || cfg.Token != a.cfg.Token {
-		a.data, a.fail, a.failText, a.failures, a.banner = nil, failNone, "", 0, ""
+		a.data, a.fail, a.failText, a.failures, a.banner, a.ask = nil, failNone, "", 0, "", ""
 	}
 	a.cfg = cfg
 	if changed {
@@ -303,8 +307,8 @@ func (a *app) onScreen(ctx context.Context, ev addonapi.ScreenEvent) {
 			default:
 				a.timer.Reset(a.poll) // fresh enough: polling starts again while it is shown
 			}
-		} else if a.banner != "" {
-			a.banner = ""
+		} else if a.banner != "" || a.ask != "" {
+			a.banner, a.ask = "", ""
 			a.render(ctx, "")
 		}
 	case addonapi.EventTouch:
@@ -345,18 +349,22 @@ func (a *app) touch(ctx context.Context, id string) {
 		if !ok || a.marks[task] != nil || !a.listed(task) {
 			return
 		}
-		a.seq++
-		seq := a.seq
-		m := &mark{state: markWaiting, seq: seq, cl: a.client(a.cfg.Server, a.cfg.Token)}
-		m.timer = time.AfterFunc(a.undo, func() {
-			select {
-			case a.expired <- expiry{task, seq}:
-			case <-ctx.Done():
-			}
-		})
-		a.marks[task] = m
-		a.banner = ""
-		a.render(ctx, task)
+		if a.data.asks(task) > 0 {
+			a.ask, a.banner = task, ""
+			a.render(ctx, "")
+			return
+		}
+		// A recurring task with subtasks does not ask, so it takes none with it at its last time.
+		a.mark(ctx, task, openBelow(a.data.Tasks, task) == 0)
+	case strings.HasPrefix(id, yesPrefix):
+		if task, ok := a.row(id, yesPrefix); ok && task == a.ask && a.marks[task] == nil && a.listed(task) {
+			a.mark(ctx, task, true)
+		}
+	case strings.HasPrefix(id, noPrefix):
+		if task, ok := a.row(id, noPrefix); ok && task == a.ask {
+			a.ask = ""
+			a.render(ctx, "")
+		}
 	case strings.HasPrefix(id, undoPrefix):
 		task, ok := a.row(id, undoPrefix)
 		if m := a.marks[task]; ok && m != nil && m.state == markWaiting {
@@ -367,6 +375,22 @@ func (a *app) touch(ctx context.Context, id string) {
 	}
 }
 
+// mark strikes the task and starts its undo window.
+func (a *app) mark(ctx context.Context, task string, cascade bool) {
+	a.seq++
+	seq := a.seq
+	m := &mark{state: markWaiting, seq: seq, cl: a.client(a.cfg.Server, a.cfg.Token), cascade: cascade}
+	m.timer = time.AfterFunc(a.undo, func() {
+		select {
+		case a.expired <- expiry{task, seq}:
+		case <-ctx.Done():
+		}
+	})
+	a.marks[task] = m
+	a.ask, a.banner = "", ""
+	a.render(ctx, task)
+}
+
 // send marks the task done on the server, its undo window over.
 func (a *app) send(ctx context.Context, e expiry) {
 	m := a.marks[e.id]
@@ -375,13 +399,13 @@ func (a *app) send(ctx context.Context, e expiry) {
 	}
 	m.state = markSending
 	a.render(ctx, e.id)
-	cl, at := m.cl, a.now()
+	cl, at, cascade := m.cl, a.now(), m.cascade
 	go func() {
 		sctx, cancel := context.WithTimeout(ctx, sendWithin)
 		defer cancel()
-		err := cl.complete(sctx, e.id, at)
+		open, err := cl.complete(sctx, e.id, at, cascade)
 		select {
-		case a.completed <- completion{e.id, e.seq, err}:
+		case a.completed <- completion{e.id, e.seq, open, err}:
 		case <-ctx.Done():
 		}
 	}()
@@ -399,13 +423,18 @@ func (a *app) onCompleted(ctx context.Context, r completion) {
 		return
 	}
 	if a.data != nil {
+		// Its subtasks leave the lists with it, completed or kept, until the next round says.
+		parents := make(map[string]string, len(a.data.Tasks))
+		for _, t := range a.data.Tasks {
+			parents[t.ID] = t.ParentID
+		}
 		kept := a.data.Tasks[:0:0]
 		for _, t := range a.data.Tasks {
-			if t.ID != r.id {
+			if t.ID != r.id && (r.open || !hasAbove(t.ID, parents, func(id string) bool { return id == r.id })) {
 				kept = append(kept, t)
 			}
 		}
-		a.data = &snapshot{Tasks: kept, Projects: a.data.Projects, At: a.data.At}
+		a.data = &snapshot{Tasks: kept, Projects: a.data.Projects, At: a.data.At, KeepOpen: a.data.KeepOpen}
 	}
 	a.render(ctx, "")
 	a.fetch(ctx)
@@ -421,7 +450,7 @@ func (a *app) flush() {
 			continue
 		}
 		m.timer.Stop()
-		if err := m.cl.complete(ctx, id, a.now()); err != nil {
+		if _, err := m.cl.complete(ctx, id, a.now(), m.cascade); err != nil {
 			a.log.Printf("marking a task done as the add-on stops: %v", err)
 		}
 	}
@@ -443,7 +472,11 @@ func (a *app) fetch(ctx context.Context) {
 		if err == nil {
 			var projects []Project
 			projects, err = cl.projects(fctx)
-			r.snap = &snapshot{Tasks: tasks, Projects: projects, At: time.Now()}
+			var me account
+			if err == nil {
+				me, err = cl.me(fctx)
+			}
+			r.snap = &snapshot{Tasks: tasks, Projects: projects, At: time.Now(), KeepOpen: me.KeepOpen}
 		}
 		r.err = err
 		select {
@@ -494,7 +527,7 @@ func (a *app) state() render {
 		marks[id] = m.state
 	}
 	return render{cfg: a.cfg, x: a.x, now: a.now(), zone: a.zone, clock24: a.clock24, data: a.data, fetch: a.fail,
-		marks: marks, banner: a.banner, view: a.view}
+		marks: marks, ask: a.ask, banner: a.banner, view: a.view}
 }
 
 // render draws the page and the card anew, sending only what changed: changed names the task whose

@@ -10,6 +10,7 @@ type snapshot struct {
 	Tasks    []Task
 	Projects []Project
 	At       time.Time
+	KeepOpen bool // the account keeps the subtasks of a completed task open
 }
 
 // projectList is one project chosen in the settings, with its open tasks in its order. InToday is how
@@ -180,4 +181,33 @@ func (b board) parent(t Task) (Task, bool) {
 	}
 	p, ok := b.tasks[t.ParentID]
 	return p, ok
+}
+
+// openBelow is how many open tasks of tasks are under id, at any depth.
+func openBelow(tasks []Task, id string) int {
+	parents := make(map[string]string, len(tasks))
+	for _, t := range tasks {
+		parents[t.ID] = t.ParentID
+	}
+	n := 0
+	for _, t := range tasks {
+		if t.ID != id && t.open() && hasAbove(t.ID, parents, func(up string) bool { return up == id }) {
+			n++
+		}
+	}
+	return n
+}
+
+// asks is how many open subtasks Done on this task would complete with it: above 0, it asks first.
+// A recurring task moves on instead, and an account that keeps open subtasks completes none.
+func (s *snapshot) asks(id string) int {
+	if s == nil || s.KeepOpen {
+		return 0
+	}
+	for _, t := range s.Tasks {
+		if t.ID == id && t.recurring() {
+			return 0
+		}
+	}
+	return openBelow(s.Tasks, id)
 }

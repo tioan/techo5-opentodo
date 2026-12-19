@@ -37,6 +37,14 @@ und fragt neu; eine wiederkehrende Aufgabe springt dort auf ihren nächsten Term
 diesen 5 Sekunden schickt nichts. Lehnt der Server ab (ein Lese-Token, Server nicht erreichbar),
 kommt die Aufgabe zurück, und oben auf der Seite steht, warum.
 
+**Unteraufgaben.** Eine Aufgabe mit offenen Unteraufgaben fragt erst nach („3 offene Unteraufgaben
+miterledigen?“, **Alle** oder **Abbrechen**). **Alle** erledigt sie auf jeder Ebene mit, nach
+denselben 5 Sekunden mit **Rückgängig**. Eine wiederkehrende Aufgabe fragt nicht: Sie springt weiter,
+und über ihre Unteraufgaben entscheidet der Server. Ist im Konto **Unteraufgaben mit
+erledigen** ausgeschaltet, erledigt der Knopf nur die eine Aufgabe und fragt nicht. Wie
+in den Apps von OpenTodo steht eine offene Unteraufgabe unter einer erledigten Aufgabe in keiner
+Liste.
+
 **Die Karte** über der Uhr, wie **Card over the clock** es sagt:
 
 - *Off*: keine.
@@ -84,7 +92,8 @@ nennt die gefundenen und nicht gefundenen Projekte.
   Einstellungen, danach alle 2 Minuten, solange die Karte an ist oder die Seite gezeigt wird (bei
   ausgeschalteter Karte und geschlossener Seite fragt es nicht); nach einem Fehler wartet es jedes Mal länger (2, 4, 8, höchstens 10
   Minuten). Jede Runde liest die Aufgaben und die Projekte (`GET /api/v1/tasks`,
-  `GET /api/v1/projects`); Erledigt schickt `PATCH /api/v1/tasks/<id>` mit `completed_at`. Sonst geht
+  `GET /api/v1/projects`, `GET /api/v1/me`); Erledigt liest Aufgaben und Konto neu und schickt für
+  jede Aufgabe, die es erledigt, ein `PATCH /api/v1/tasks/<id>` mit `completed_at`. Sonst geht
   nichts irgendwohin.
 - Es schreibt nichts in den Speicher des Geräts: alles bleibt im Arbeitsspeicher. Es schreibt nur dann
   nach stderr, wenn sich etwas ändert (verbunden, ein Fehler, der Server antwortet wieder), nie bei
