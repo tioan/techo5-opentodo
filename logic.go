@@ -26,6 +26,8 @@ func (t Task) open() bool {
 	return (t.CompletedAt == nil || *t.CompletedAt == 0) && (t.DeletedAt == nil || *t.DeletedAt == 0)
 }
 
+func (t Task) recurring() bool { return len(t.Recurrence) > 0 && string(t.Recurrence) != "null" }
+
 func (t Task) encrypted() bool { return strings.HasPrefix(t.Title, ciphertextPrefix) }
 
 func (t Task) priority() int {

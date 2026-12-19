@@ -6,6 +6,15 @@ All notable changes to techo5-opentodo. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Done on a task with open subtasks asks first, then completes them at every depth with it, as
+  OpenTodo's apps do. It does not ask when the account keeps open subtasks, or for a recurring task.
+
+### Fixed
+
+- Open subtasks under a completed task are no longer listed, as in OpenTodo's apps.
+
 ## [0.1.1] - 2026-12-18
 
 ### Fixed

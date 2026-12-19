@@ -16,6 +16,7 @@ type Server struct {
 	ReadOnly string // a read token it takes, which may not change anything
 	Version  string
 	User     string
+	KeepOpen bool // the account keeps open subtasks
 
 	mu       sync.Mutex
 	tasks    []map[string]any
@@ -164,7 +165,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "me" && r.Method == http.MethodGet:
 		writeJSON(w, http.StatusOK, map[string]any{
 			"user": map[string]any{"id": "u1", "name": s.User, "email": "anna@example.com", "role": "owner"},
-			"auth": map[string]any{"method": "token", "scope": scope, "token_id": "k1", "token_name": "kitchen"}})
+			"auth": map[string]any{"method": "token", "scope": scope, "token_id": "k1", "token_name": "kitchen"}, "keep_open_subtasks": s.KeepOpen})
 	case path == "tasks" && r.Method == http.MethodGet:
 		writeJSON(w, http.StatusOK, map[string]any{"tasks": s.tasks})
 	case path == "projects" && r.Method == http.MethodGet:
@@ -183,6 +184,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		for _, t := range s.tasks {
 			if t["id"] == id {
 				for k, v := range body {
+					if k == "completed_at" && t["recurrence"] != nil {
+						continue // a recurring task stays open and moves on
+					}
 					t[k] = v
 				}
 				s.patches = append(s.patches, id)

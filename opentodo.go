@@ -36,6 +36,8 @@ type Task struct {
 	DeletedAt   *float64 `json:"deleted_at"`
 	Priority    *int     `json:"priority"`
 	Position    float64  `json:"position"`
+
+	Recurrence json.RawMessage `json:"recurrence"`
 }
 
 // Project is one OpenTodo project.
@@ -204,8 +206,9 @@ func (c *otClient) health(ctx context.Context, withToken bool) (string, error) {
 
 // account is who the token signs in as, and what it may do.
 type account struct {
-	Name  string
-	Scope string
+	Name     string
+	Scope    string
+	KeepOpen bool // completing a task leaves its subtasks open (Complete subtasks with parent, off)
 }
 
 // me is /api/v1/me.
@@ -215,11 +218,12 @@ func (c *otClient) me(ctx context.Context) (account, error) {
 		Auth struct {
 			Scope string `json:"scope"`
 		} `json:"auth"`
+		KeepOpen bool `json:"keep_open_subtasks"`
 	}
 	if err := c.do(ctx, http.MethodGet, "/api/v1/me", nil, maxBody, decodeInto(&m)); err != nil {
 		return account{}, err
 	}
-	a := account{Scope: m.Auth.Scope}
+	a := account{Scope: m.Auth.Scope, KeepOpen: m.KeepOpen}
 	for _, key := range []string{"display_name", "name", "email"} {
 		if s, ok := m.User[key].(string); ok && strings.TrimSpace(s) != "" {
 			a.Name = strings.TrimSpace(s)
@@ -229,23 +233,80 @@ func (c *otClient) me(ctx context.Context) (account, error) {
 	return a, nil
 }
 
-// tasks is every open, live task the account can read. The list is read one task at a time, so the
-// completed ones it also holds never take memory together.
-func (c *otClient) tasks(ctx context.Context) ([]Task, error) {
-	var out []Task
+// taskTree is the live tasks as far as their tree needs them: the open ones, and of the completed
+// ones only each one's parent.
+type taskTree struct {
+	open []Task
+	done map[string]string // a completed task's id to its parent's
+}
+
+// taskTree reads the task list one task at a time, so the completed ones it also holds never take
+// memory together.
+func (c *otClient) taskTree(ctx context.Context) (taskTree, error) {
+	tree := taskTree{done: map[string]string{}}
 	err := c.do(ctx, http.MethodGet, "/api/v1/tasks", nil, maxTasksBody, func(r io.Reader) error {
 		return eachInList(r, "tasks", func(dec *json.Decoder) error {
 			var t Task
 			if err := dec.Decode(&t); err != nil {
 				return err
 			}
-			if t.open() && t.ID != "" {
-				out = append(out, t)
+			switch {
+			case t.ID == "":
+			case t.open():
+				tree.open = append(tree.open, t)
+			case t.DeletedAt == nil || *t.DeletedAt == 0:
+				tree.done[t.ID] = t.ParentID
 			}
 			return nil
 		})
 	})
-	return out, err
+	return tree, err
+}
+
+// tasks is every open task the account's lists show: without the kept ones, open under a completed
+// task at any depth, which OpenTodo's apps show only inside that task.
+func (c *otClient) tasks(ctx context.Context) ([]Task, error) {
+	tree, err := c.taskTree(ctx)
+	if err != nil {
+		return nil, err
+	}
+	parents := tree.parents()
+	var out []Task
+	for _, t := range tree.open {
+		kept := hasAbove(t.ID, parents, func(id string) bool { _, done := tree.done[id]; return done })
+		if !kept {
+			out = append(out, t)
+		}
+	}
+	return out, nil
+}
+
+// parents is each live task's parent.
+func (tree taskTree) parents() map[string]string {
+	out := make(map[string]string, len(tree.open)+len(tree.done))
+	for id, parent := range tree.done {
+		out[id] = parent
+	}
+	for _, t := range tree.open {
+		out[t.ID] = t.ParentID
+	}
+	return out
+}
+
+// hasAbove is whether a task above id, at any depth, matches. A missing parent ends the walk, and so does
+// a cycle.
+func hasAbove(id string, parents map[string]string, match func(string) bool) bool {
+	up := parents[id]
+	for range maxParents {
+		if _, live := parents[up]; !live || up == id {
+			return false
+		}
+		if match(up) {
+			return true
+		}
+		up = parents[up]
+	}
+	return false
 }
 
 // projects is every live project the account can read, archived ones included.
@@ -317,9 +378,68 @@ func expectDelim(dec *json.Decoder, want json.Delim) error {
 	return nil
 }
 
-// complete marks a task done, as of at. A recurring task stays open and moves to its next date on the
-// server's side, so this cannot be undone by sending it back: the add-on's undo never sends it.
-func (c *otClient) complete(ctx context.Context, id string, at time.Time) error {
-	return c.do(ctx, http.MethodPatch, "/api/v1/tasks/"+url.PathEscape(id),
-		map[string]any{"completed_at": at.UnixMilli()}, maxBody, nil)
+// complete marks a task done, as of at, and like OpenTodo's apps its open subtasks at every depth
+// with it when cascade says so, unless the account keeps them open. A recurring task stays open and moves to its next date
+// on the server's side, its subtasks left to the server, and open says so. None of this can be undone
+// by sending it back: the add-on's undo never sends it.
+//
+// The REST API writes only what it is sent, so each subtask is a request of its own. They go before
+// the task itself: a failure on the way leaves the task in its list, to be tapped again. A recurring
+// task goes first, since only its answer says whether this was its last time.
+func (c *otClient) complete(ctx context.Context, id string, at time.Time, cascade bool) (open bool, err error) {
+	me, err := c.me(ctx)
+	if err != nil {
+		return false, err
+	}
+	var below []string
+	recurring := false
+	if cascade && !me.KeepOpen {
+		tree, err := c.taskTree(ctx)
+		if err != nil {
+			return false, err
+		}
+		parents := tree.parents()
+		for _, t := range tree.open {
+			switch {
+			case t.ID == id:
+				recurring = t.recurring()
+			case hasAbove(t.ID, parents, func(up string) bool { return up == id }):
+				below = append(below, t.ID)
+			}
+		}
+	}
+	subtasks := func() error {
+		for _, sub := range below {
+			_, err := c.patchDone(ctx, sub, at)
+			var api *apiError
+			if errors.As(err, &api) && api.Status == http.StatusNotFound {
+				continue // gone meanwhile
+			}
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if !recurring {
+		if err := subtasks(); err != nil {
+			return false, err
+		}
+	}
+	open, err = c.patchDone(ctx, id, at)
+	if err != nil || open || !recurring {
+		return open, err
+	}
+	return false, subtasks()
+}
+
+// patchDone sends one task's completion; open is whether the server's answer still has it open.
+func (c *otClient) patchDone(ctx context.Context, id string, at time.Time) (open bool, err error) {
+	var t struct {
+		ID          string   `json:"id"`
+		CompletedAt *float64 `json:"completed_at"`
+	}
+	err = c.do(ctx, http.MethodPatch, "/api/v1/tasks/"+url.PathEscape(id),
+		map[string]any{"completed_at": at.UnixMilli()}, maxBody, decodeInto(&t))
+	return err == nil && t.ID != "" && (t.CompletedAt == nil || *t.CompletedAt == 0), err
 }

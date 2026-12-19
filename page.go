@@ -28,6 +28,8 @@ const (
 	rowPrefix  = "t_"
 	donePrefix = "d_"
 	undoPrefix = "u_"
+	yesPrefix  = "y_" // y_<n>_<key> and n_<n>_<key>: the answers of a row that asks
+	noPrefix   = "n_"
 )
 
 // Limits of the page the add-on keeps to, inside the device's.
@@ -66,6 +68,7 @@ type render struct {
 	data    *snapshot
 	fetch   failure // why the latest round failed, or failNone
 	marks   map[string]marking
+	ask     string // the task whose row asks before completing its subtasks, or ""
 	banner  string // a failure to show at the top of the page
 	view    string
 }
@@ -247,6 +250,10 @@ func (r render) row(n int, t Task, b board, inToday bool, depth int) addonapi.Bl
 		row.ID = rowPrefix + id
 		return row
 	}
+	asking := 0
+	if r.ask == t.ID {
+		asking = r.data.asks(t.ID)
+	}
 	words := addonapi.Text(title)
 	words.MaxLines = 2
 	main := words
@@ -257,14 +264,29 @@ func (r render) row(n int, t Task, b board, inToday bool, depth int) addonapi.Bl
 	if p, ok := b.parent(t); ok && depth == 0 {
 		under = append(under, parentMark+r.title(p, 64))
 	}
+	if asking == 1 {
+		under = []string{r.x.AskOne}
+	} else if asking > 1 {
+		under = []string{fmt.Sprintf(r.x.AskMany, asking)}
+	}
 	if len(under) > 0 {
 		p := small(strings.Join(under, " "))
 		p.MaxLines = 1
+		if asking > 0 {
+			p.MaxLines = 2
+		}
 		main = addonapi.Column(words, p)
 		main.Spacing = "none"
 	}
 	main.Weight = 1
 	row := indented(depth, main)
+	if asking > 0 {
+		// Cancel is where Done was: a second tap in the same place completes nothing.
+		row.Children = append(row.Children, addonapi.Button(yesPrefix+tap, r.x.Yes, "mdi:check-all"),
+			addonapi.Button(noPrefix+tap, r.x.Cancel, "mdi:close"))
+		row.ID = rowPrefix + id
+		return row
+	}
 	if hint := r.dueHint(t); hint != "" {
 		h := small(hint)
 		h.MaxLines = 1

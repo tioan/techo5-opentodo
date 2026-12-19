@@ -238,6 +238,45 @@ func TestAddonMarksDone(t *testing.T) {
 	})
 }
 
+// A task with open subtasks asks before Done takes them with it.
+func TestAddonAsksBeforeSubtasks(t *testing.T) {
+	f, ot := fakeServer(t)
+	h := start(t, map[string]any{"server": ot.URL, "token": "good", "lists": listsProjects, "projects": "Haushalt"})
+	h.wait("the page", h.has(addonapi.OnPage, "Keller aufräumen"))
+	h.srv.Shown("techo5-opentodo", addonapi.OnPage, true)
+	asked := h.has(addonapi.OnPage, "2 offene Unteraufgaben miterledigen?")
+
+	h.touch(h.button(donePrefix, "Keller aufräumen"))
+	h.wait("the question", asked)
+	h.touch(h.button(noPrefix, "Keller aufräumen"))
+	h.wait("the question gone", func() bool { return !asked() })
+	time.Sleep(500 * time.Millisecond)
+	if got := f.Done(); len(got) != 0 {
+		t.Fatalf("sent despite Cancel: %v", got)
+	}
+
+	// All, then Undo within the window: nothing is sent.
+	h.touch(h.button(donePrefix, "Keller aufräumen"))
+	h.wait("the question", asked)
+	h.touch(h.button(yesPrefix, "Keller aufräumen"))
+	h.wait("the struck row", h.has(addonapi.OnPage, "✓ Keller aufräumen"))
+	h.touch(h.button(undoPrefix, "Keller aufräumen"))
+	h.wait("the row back", func() bool { _, s := h.scene(addonapi.OnPage); return !strings.Contains(s, "✓") })
+	time.Sleep(500 * time.Millisecond)
+	if got := f.Done(); len(got) != 0 {
+		t.Fatalf("sent despite the undo: %v", got)
+	}
+
+	h.touch(h.button(donePrefix, "Keller aufräumen"))
+	h.wait("the question", asked)
+	h.touch(h.button(yesPrefix, "Keller aufräumen"))
+	h.wait("all sent", func() bool { return slices.Equal(f.Done(), []string{"t12", "t23", "t11"}) })
+	h.wait("all gone", func() bool {
+		_, s := h.scene(addonapi.OnPage)
+		return !strings.Contains(s, "Keller") && !strings.Contains(s, "Kisten") && !strings.Contains(s, "Etiketten")
+	})
+}
+
 func TestAddonReadOnly(t *testing.T) {
 	f, ot := fakeServer(t)
 	h := start(t, map[string]any{"server": ot.URL, "token": "reader", "card": cardLine})

@@ -44,7 +44,7 @@ func TestClient(t *testing.T) {
 	if v, err := c.health(ctx, false); err != nil || v != "" {
 		t.Errorf("health without the token %q %v", v, err)
 	}
-	if err := c.complete(ctx, "t05", time.Now()); err != nil {
+	if _, err := c.complete(ctx, "t05", time.Now(), true); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.Done(); len(got) != 1 || got[0] != "t05" {
@@ -62,7 +62,7 @@ func TestClient(t *testing.T) {
 			t.Errorf("%s: %v (%v)", cl.c.base, classify(err), err)
 		}
 	}
-	if err := newClient(srv.URL, "reader").complete(ctx, "t06", time.Now()); classify(err) != failReadOnly {
+	if _, err := newClient(srv.URL, "reader").complete(ctx, "t06", time.Now(), true); classify(err) != failReadOnly {
 		t.Errorf("read token: %v", err)
 	}
 	// Something else at the address: a web page, or JSON that is not OpenTodo's.
