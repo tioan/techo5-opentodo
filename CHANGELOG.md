@@ -6,6 +6,8 @@ All notable changes to techo5-opentodo. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
 ### Changed
 
 - Done on a task with open subtasks asks first, then completes them at every depth with it, as
@@ -45,6 +47,7 @@ All notable changes to techo5-opentodo. The format follows
   with "›" on the More card; a subtask shown without its parent above it names the parent under its
   title.
 
-[Unreleased]: https://github.com/tioan/techo5-opentodo/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/tioan/techo5-opentodo/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/tioan/techo5-opentodo/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/tioan/techo5-opentodo/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/tioan/techo5-opentodo/releases/tag/v0.1.0
